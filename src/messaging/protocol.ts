@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { LineMapEntry } from '@/translate/markdown';
 
 /** 词典查询结果（有道等 provider 可选返回） */
 export interface DictEntry {
@@ -35,6 +36,12 @@ export interface SingleTranslateResult {
   detectedFrom?: string;
 }
 
+/** markdown 结构保留翻译结果：译文 markdown + 原文行 ↔ 译文行的对应 */
+export interface MarkdownTranslation {
+  text: string;
+  lineMap: LineMapEntry[];
+}
+
 export const translateBatchRequestSchema = z.object({
   type: z.literal('translate/batch'),
   items: z.array(z.object({ id: z.string().min(1), text: z.string().min(1) })).min(1).max(64),
@@ -48,6 +55,14 @@ export const translateSingleRequestSchema = z.object({
   from: z.string(),
   to: z.string(),
   wantDict: z.boolean().default(false),
+});
+
+/** 工作台 markdown 翻译：background 拆块批量翻译后拼回 */
+export const translateMarkdownRequestSchema = z.object({
+  type: z.literal('translate/markdown'),
+  text: z.string().min(1),
+  from: z.string(),
+  to: z.string(),
 });
 
 /** 发音：background 取音频后在扩展上下文播放（不受宿主页 CSP media-src 限制） */
@@ -79,6 +94,7 @@ export const selectionShowTranslationSchema = z.object({
 export type ExtensionRequest =
   | z.infer<typeof translateBatchRequestSchema>
   | z.infer<typeof translateSingleRequestSchema>
+  | z.infer<typeof translateMarkdownRequestSchema>
   | z.infer<typeof ttsSpeakRequestSchema>
   | z.infer<typeof pageTranslationToggleSchema>
   | z.infer<typeof pageTranslationStateSchema>
@@ -87,6 +103,7 @@ export type ExtensionRequest =
 export const requestSchema = z.discriminatedUnion('type', [
   translateBatchRequestSchema,
   translateSingleRequestSchema,
+  translateMarkdownRequestSchema,
   ttsSpeakRequestSchema,
   pageTranslationToggleSchema,
   pageTranslationStateSchema,

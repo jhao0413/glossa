@@ -185,7 +185,7 @@ export default function App() {
           <div className="flex items-center gap-2.5 px-2 md:mb-8">
             <img src="/logo.png" alt="" className="size-7" />
             <div className="leading-tight">
-              <div className="text-sm font-semibold tracking-tight">Parrot 翻译</div>
+              <div className="text-sm font-semibold tracking-tight">Glossa</div>
               <div className="text-xs text-zinc-500 dark:text-zinc-400">设置</div>
             </div>
           </div>

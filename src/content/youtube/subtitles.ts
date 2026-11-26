@@ -213,7 +213,7 @@ class YoutubeSubtitles {
     const pressed = String(enabled);
     if (btn.getAttribute('aria-pressed') !== pressed) {
       btn.setAttribute('aria-pressed', pressed);
-      const label = enabled ? '关闭字幕翻译（Parrot）' : '开启字幕翻译（Parrot）';
+      const label = enabled ? '关闭字幕翻译（Glossa）' : '开启字幕翻译（Glossa）';
       btn.setAttribute('aria-label', label);
       btn.title = label;
     }

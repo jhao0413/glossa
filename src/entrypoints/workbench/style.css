@@ -9,3 +9,44 @@ body {
   margin: 0;
   min-height: 100vh;
 }
+
+/* 工作台：光标所在句子在译文中的对应句（段落底色之上再加深） */
+::highlight(parrot-sentence) {
+  background-color: var(--color-brand-200);
+}
+@media (prefers-color-scheme: dark) {
+  ::highlight(parrot-sentence) {
+    background-color: color-mix(in oklab, var(--color-brand-400) 30%, transparent);
+  }
+}
+
+/* 工作台：markdown 译文预览（react-markdown 输出的裸标签） */
+.markdown {
+  @apply space-y-3 text-[15px] leading-7 break-words text-zinc-900 dark:text-zinc-100;
+
+  & h1, & h2, & h3, & h4, & h5, & h6 {
+    @apply font-semibold tracking-tight text-balance;
+  }
+  & h1 { @apply border-b border-zinc-200/70 pb-1.5 text-2xl dark:border-white/10; }
+  & h2 { @apply border-b border-zinc-200/70 pb-1.5 text-xl dark:border-white/10; }
+  & h3 { @apply text-lg; }
+  & h4 { @apply text-base; }
+  & h6 { @apply text-zinc-600 dark:text-zinc-300; }
+  & strong { @apply font-semibold; }
+  & ul, & ol { @apply space-y-1 ps-6 marker:text-zinc-400 dark:marker:text-zinc-500; }
+  & ul { @apply list-disc; }
+  & ol { @apply list-decimal; }
+  & li > ul, & li > ol, & li > p + * { @apply mt-1; }
+  & li:has(> input[type='checkbox']) { @apply list-none; }
+  & li > input[type='checkbox'] { @apply me-1.5 -ms-5 align-[-2px] accent-brand-600; }
+  & blockquote { @apply space-y-3 border-s-[3px] border-zinc-300 ps-3.5 text-zinc-600 dark:border-white/15 dark:text-zinc-400; }
+  & code { @apply rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[0.875em] dark:bg-white/10; }
+  & pre { @apply overflow-x-auto rounded-lg bg-zinc-100 px-3.5 py-3 text-[13px] leading-6 dark:bg-white/5; }
+  & pre code { @apply bg-transparent p-0 text-[13px]; }
+  & table { @apply block w-full overflow-x-auto border-collapse text-sm; }
+  & th { @apply border-b border-zinc-300 px-3 py-1.5 text-start font-semibold dark:border-white/15; }
+  & td { @apply border-b border-zinc-200/70 px-3 py-1.5 align-top dark:border-white/5; }
+  & tr:last-child td { @apply border-0; }
+  & hr { @apply border-zinc-200 dark:border-white/10; }
+  & [data-lines] { @apply transition-[background-color,box-shadow] duration-150; }
+}

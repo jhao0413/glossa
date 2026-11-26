@@ -100,7 +100,7 @@ function App() {
       <header className="flex items-center justify-between ps-1">
         <div className="flex items-center gap-2">
           <img src="/logo.png" alt="" className="size-6" />
-          <h1 className="text-sm font-semibold tracking-tight">Parrot 翻译</h1>
+          <h1 className="text-sm font-semibold tracking-tight">Glossa</h1>
         </div>
         <div className="flex items-center">
           <button type="button" title="翻译工作台" aria-label="翻译工作台" className={headerButton} onClick={() => openPage('/workbench.html')}>

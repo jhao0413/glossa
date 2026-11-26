@@ -30,8 +30,8 @@ export interface TranslateProvider {
   requiresKey: boolean;
   /** 单条翻译（必须实现）。service 层负责批量与并发 */
   translate(req: TranslateRequest, cfg: ProviderCfg, signal?: AbortSignal): Promise<TranslateResponse>;
-  /** 原生批量翻译（可选）。LLM 用一次 prompt 翻多条 */
-  translateBatch?(reqs: TranslateRequest[], cfg: ProviderCfg, signal?: AbortSignal): Promise<TranslateResponse[]>;
+  /** 原生批量翻译（可选）。结果按输入顺序排列，缺失的译文用 undefined 表示 */
+  translateBatch?(reqs: TranslateRequest[], cfg: ProviderCfg, signal?: AbortSignal): Promise<(TranslateResponse | undefined)[]>;
   /** 词典查询（可选），划词时单词优先走词典；to 为目标语言（释义语言） */
   dictLookup?(word: string, cfg: ProviderCfg, to: string): Promise<DictEntry | null>;
 }

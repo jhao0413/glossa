@@ -48,6 +48,7 @@ export class LazyTranslator {
   private retried = new Set<string>();
   private flushTimer: number | null = null;
   private inFlight = false;
+  private disposed = false;
 
   constructor(
     private onResult: (id: string, text: string) => void,
@@ -74,6 +75,7 @@ export class LazyTranslator {
   }
 
   private enqueue(el: HTMLElement): void {
+    if (this.disposed) return;
     const id = el.getAttribute(PARA_ATTR);
     if (!id) return;
     const mode = el.getAttribute(MODE_ATTR) === 'inline' ? ('inline' as const) : ('subtree' as const);
@@ -86,14 +88,18 @@ export class LazyTranslator {
   }
 
   /** 失败重试入口（元素还在 DOM 里） */
-  private retryLater(id: string): void {
+  private retryLater({ id, text }: { id: string; text: string }): void {
     this.retried.add(id);
-    const el = this.els.get(id);
-    if (!el || !el.isConnected) {
+    const el = this.els.get(id.split(':')[0]!);
+    if (!el?.isConnected) {
       this.onFail(id);
       return;
     }
-    setTimeout(() => this.enqueue(el), RETRY_DELAY);
+    window.setTimeout(() => {
+      if (this.disposed || !el.isConnected) return;
+      this.pending.set(id, text);
+      this.scheduleFlush();
+    }, RETRY_DELAY);
   }
 
   private scheduleFlush(): void {
@@ -113,15 +119,15 @@ export class LazyTranslator {
   }
 
   private async flush(): Promise<void> {
-    if (this.inFlight || this.pending.size === 0) return;
+    if (this.disposed || this.inFlight || this.pending.size === 0) return;
     this.inFlight = true;
-    // 按 BATCH_CHARS 切批
     const items: { id: string; text: string }[] = [];
+    let chars = 0;
     for (const [id, text] of this.pending) {
+      if (items.length >= BATCH_SIZE || chars + text.length > BATCH_CHARS) break;
       this.pending.delete(id);
       items.push({ id, text });
-      const chars = items.reduce((n, i) => n + i.text.length, 0);
-      if (items.length >= BATCH_SIZE || chars >= BATCH_CHARS) break;
+      chars += text.length;
     }
     try {
       const res = await sendBg<BatchTranslateData>({
@@ -130,20 +136,28 @@ export class LazyTranslator {
         from: 'auto',
         to: this.targetLang,
       });
+      if (this.disposed) return;
       if (res.ok) {
         for (const r of res.data.results) this.onResult(r.id, r.text);
-        for (const id of res.data.failedIds) {
-          if (this.retried.has(id)) this.onFail(id);
-          else this.retryLater(id);
+        const failed = new Set(res.data.failedIds);
+        for (const item of items) {
+          if (!failed.has(item.id)) continue;
+          if (this.retried.has(item.id)) this.onFail(item.id);
+          else this.retryLater(item);
         }
       } else {
-        // 整批失败（如限流）：可重试的重试，已重试的报失败
-        for (const i of items) {
-          if (this.retried.has(i.id)) this.onFail(i.id);
-          else this.retryLater(i.id);
+        const canRetry = !['NO_KEY', 'BAD_REQUEST', 'INTERNAL'].includes(res.error.code);
+        if (!canRetry || items.some(({ id }) => this.retried.has(id))) {
+          console.warn('[glossa] 全文翻译请求失败', res.error.code, res.error.message);
+        }
+        for (const item of items) {
+          if (canRetry && !this.retried.has(item.id)) this.retryLater(item);
+          else this.onFail(item.id);
         }
       }
-    } catch {
+    } catch (error) {
+      if (this.disposed) return;
+      console.warn('[glossa] 全文翻译无法连接扩展后台', error);
       for (const i of items) this.onFail(i.id);
     } finally {
       this.inFlight = false;
@@ -158,6 +172,7 @@ export class LazyTranslator {
 
   /** 关闭时清空队列 */
   dispose(): void {
+    this.disposed = true;
     this.observer.disconnect();
     if (this.flushTimer !== null) clearTimeout(this.flushTimer);
     this.flushTimer = null;

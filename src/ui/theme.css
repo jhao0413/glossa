@@ -1,4 +1,4 @@
-/* 品牌色：与 logo 底色一致（鹦鹉绿 = Tailwind green）。
+/* 品牌色使用 Tailwind green。
    小字/链接用 700（浅色）/ 400（深色）保证对比度，600 只用于色块、描边等非文字元素 */
 @theme inline {
   --color-brand-50: var(--color-green-50);

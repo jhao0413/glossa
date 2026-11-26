@@ -6,7 +6,7 @@ import {
   type ExtensionRequest,
   type Response,
 } from '@/messaging/protocol';
-import { translateBatch, translateSingle } from '@/translate/service';
+import { translateBatch, translateMarkdown, translateSingle } from '@/translate/service';
 import { getSettings } from '@/storage/settings';
 
 export default defineBackground(() => {
@@ -28,6 +28,10 @@ export default defineBackground(() => {
         }
         case 'translate/single': {
           const data = await translateSingle(req.text, req.from, req.to, req.wantDict);
+          return ok(data);
+        }
+        case 'translate/markdown': {
+          const data = await translateMarkdown(req.text, req.from, req.to);
           return ok(data);
         }
         case 'tts/speak': {

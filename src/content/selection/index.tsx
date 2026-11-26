@@ -71,7 +71,7 @@ function showTrigger(text: string, rect: DOMRect): void {
     <button
       type="button"
       className="pr-trigger"
-      title="翻译（Parrot）"
+      title="翻译（Glossa）"
       aria-label="翻译选中文字"
       onMouseDown={(e) => e.preventDefault()} // 不清掉页面选区
       onClick={() => showPopup(text, rect)}

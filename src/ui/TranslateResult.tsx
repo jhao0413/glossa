@@ -1,4 +1,6 @@
 import type { DictEntry } from '@/messaging/protocol';
+import type { ReactNode } from 'react';
+import { highlightClass, isHit, type LineRange } from './alignment';
 import { SpeakerButton } from './SpeakerButton';
 
 const muted = 'text-zinc-500 dark:text-zinc-400';
@@ -130,12 +132,33 @@ function DictSection({ dict }: { dict: DictEntry }) {
   );
 }
 
-/** 译文 + 可选词典区。发音按钮由调用方按位置自行摆放（原文/译文各归其位） */
-export function TranslateResult({ text, dict }: { text: string; dict?: DictEntry }) {
+/** 译文逐行包成带 data-lines 的 span（供点击定位与高亮），与 highlight 相交的行加底色 */
+function lineSpans(text: string, highlight: LineRange | null): ReactNode[] {
+  return text.split('\n').flatMap((line, i) => {
+    const range = [i, i] as const;
+    const hit = isHit(range, highlight);
+    const node = line.trim() ? (
+      <span
+        key={i}
+        data-lines={`${i}-${i}`}
+        data-hl={hit ? '' : undefined}
+        className={`transition-[background-color,box-shadow] duration-150 ${hit ? highlightClass : ''}`}
+      >
+        {line}
+      </span>
+    ) : (
+      line
+    );
+    return i > 0 ? ['\n', node] : [node];
+  });
+}
+
+/** 译文 + 可选词典区。发音按钮由调用方按位置自行摆放（原文/译文各归其位）。highlight 为要高亮的行号区间 */
+export function TranslateResult({ text, dict, highlight = null }: { text: string; dict?: DictEntry; highlight?: LineRange | null }) {
   return (
     <div className="space-y-3">
       <div className="whitespace-pre-wrap break-words text-[15px] leading-7 text-zinc-900 dark:text-zinc-100">
-        {text || <span className="text-zinc-400 dark:text-zinc-500">（无结果）</span>}
+        {text ? lineSpans(text, highlight) : <span className="text-zinc-400 dark:text-zinc-500">（无结果）</span>}
       </div>
       {dict && <DictSection dict={dict} />}
     </div>

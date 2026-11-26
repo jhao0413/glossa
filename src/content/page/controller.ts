@@ -1,5 +1,5 @@
 import type { BatchTranslateData } from '@/messaging/protocol';
-import { getSettings } from '@/storage/settings';
+import { getSettings, type Settings } from '@/storage/settings';
 import { isChineseText } from '@/translate/lang';
 import { LazyTranslator, chunkParagraph } from './lazy';
 import { extractText, isTranslatable } from './extractor';
@@ -14,6 +14,11 @@ class PageTranslationController {
 
   isOn(): boolean {
     return this.on;
+  }
+
+  /** 设置里切换双语 / 仅译文时同步到已开启的页面（否则沿用开启时的模式，Shift 单段译文也会隐藏原文） */
+  syncMode(mode: Settings['page']['mode']): void {
+    if (this.on) setMode(mode);
   }
 
   async toggle(on: boolean): Promise<void> {
@@ -33,7 +38,7 @@ class PageTranslationController {
       (to.startsWith('zh') && (pageLang.startsWith('zh') || isChineseText(sample))) ||
       (to === 'en' && pageLang.startsWith('en'));
     if (skip) {
-      console.info('[parrot] 页面语言与目标语言相同，跳过翻译');
+      console.info('[glossa] 页面语言与目标语言相同，跳过翻译');
       return;
     }
 

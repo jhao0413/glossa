@@ -1,4 +1,5 @@
 import { ok } from '@/messaging/protocol';
+import { watchSettings } from '@/storage/settings';
 import { initSelection } from './selection';
 import { initHoverTranslate } from './hover';
 import { pageTranslation } from './page/controller';
@@ -10,6 +11,7 @@ export function initContent(): void {
 
   initSelection();
   initHoverTranslate();
+  watchSettings((s) => pageTranslation.syncMode(s.page.mode));
 
   browser.runtime.onMessage.addListener((msg: { type?: string; on?: boolean }, _sender, sendResponse) => {
     switch (msg?.type) {

@@ -8,10 +8,21 @@ export default defineConfig({
   vite: () => ({
     plugins: [tailwindcss()],
   }),
-  manifest: ({ browser }) => ({
-    name: 'Parrot 翻译',
+  hooks: {
+    'vite:build:extendConfig': (entrypoints, config) => {
+      if (!entrypoints.some((entry) => entry.type === 'background')) return;
+      // Markdown 的实体解码依赖有 worker 入口，浏览器入口在加载时就会访问 document。
+      config.resolve ??= {};
+      config.resolve.conditions = ['worker', ...(config.resolve.conditions ?? ['module', 'browser', 'development|production'])];
+    },
+  },
+  manifest: ({ browser, manifestVersion }) => ({
+    name: 'Glossa',
     description: '划词翻译 / 全文双语翻译 / 翻译工作台，支持有道发音',
     default_locale: undefined,
+    [manifestVersion === 2 ? 'browser_action' : 'action']: {
+      default_icon: { 16: 'icon/16.png', 32: 'icon/32.png' },
+    },
     // offscreen：Chrome 下发音在 offscreen document 播放（Firefox 无此 API，background 直接播）
     // declarativeNetRequestWithHostAccess：给有道网页接口补 Referer/Cookie（fetch 设不了这两个头）
     permissions: [

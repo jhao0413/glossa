@@ -6,6 +6,7 @@
  */
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const page1 = `<!doctype html><html lang="en"><body>
@@ -20,12 +21,13 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 
+const extensionPath = fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
 const browser = await puppeteer.launch({
   executablePath: '/tmp/cft-o/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
   headless: false, // MV3 扩展需要 headed（新 headless 也支持，但稳妥起见）
   args: [
-    '--disable-extensions-except=/Users/jhao/Projects/parrot/.output/chrome-mv3',
-    '--load-extension=/Users/jhao/Projects/parrot/.output/chrome-mv3',
+    `--disable-extensions-except=${extensionPath}`,
+    `--load-extension=${extensionPath}`,
     '--enable-unsafe-extension-loading', // Chrome 137+ 需要
     '--no-first-run',
     '--window-size=900,700',

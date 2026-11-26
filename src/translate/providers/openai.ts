@@ -4,7 +4,7 @@ import { LANGUAGES } from '../lang';
 /**
  * OpenAI 兼容 API（baseURL 可配，兼容 DeepSeek / OneAPI 等）。
  * 批量翻译：编号行输入 → 编号行输出，温度 0；
- * system prompt 强约束防页面内容 prompt injection，解析校验行数不匹配则抛错（service 层回退逐条）。
+ * system prompt 约束输出格式，缺失的译文由 service 层逐条补译。
  */
 
 const LANG_NAMES: Record<string, string> = {
@@ -78,7 +78,9 @@ async function chat(cfg: ProviderCfg, messages: { role: string; content: string 
   const body = (await res.json()) as { choices?: ChatChoice[] };
   const content = body.choices?.[0]?.message?.content;
   if (!content) throw new ProviderError('PROVIDER_ERROR', 'LLM 返回为空');
-  return stripReasoning(content);
+  const translated = stripReasoning(content);
+  if (!translated) throw new ProviderError('PROVIDER_ERROR', 'LLM 未返回译文');
+  return translated;
 }
 
 /**
@@ -93,21 +95,21 @@ export function stripSingleNumber(output: string): string {
  * 解析编号行输出。对模型的小毛病宽容：代码块围栏、开头/结尾的说明文字、
  * `1.` / `1:` / `1)` / `1、` / 全角 `｜` 等分隔符都接受；同号重复取第一条。缺号才算失败。
  */
-export function parseNumbered(output: string, count: number): string[] | null {
-  const map = new Map<number, string>();
+function parseNumberedLines(output: string, count: number): (string | undefined)[] {
+  const result = Array<string | undefined>(count).fill(undefined);
   for (const line of output.split('\n')) {
     const m = line.match(/^\s*(?:\*\*)?(\d+)(?:\*\*)?\s*[|｜.:：)、]\s?(.*)$/);
     if (!m) continue;
     const n = Number(m[1]);
-    if (n >= 1 && n <= count && !map.has(n)) map.set(n, m[2] ?? '');
-  }
-  const result: string[] = [];
-  for (let i = 1; i <= count; i++) {
-    const v = map.get(i);
-    if (v === undefined) return null;
-    result.push(v);
+    const text = m[2]?.trim();
+    if (n >= 1 && n <= count && text && result[n - 1] === undefined) result[n - 1] = text;
   }
   return result;
+}
+
+export function parseNumbered(output: string, count: number): string[] | null {
+  const result = parseNumberedLines(output, count);
+  return result.every((text) => text !== undefined) ? result : null;
 }
 
 async function openaiTranslate(req: TranslateRequest, cfg: ProviderCfg, signal?: AbortSignal): Promise<TranslateResponse> {
@@ -119,10 +121,12 @@ async function openaiTranslate(req: TranslateRequest, cfg: ProviderCfg, signal?:
     ],
     signal,
   );
-  return { text: stripSingleNumber(content) };
+  const text = stripSingleNumber(content);
+  if (!text) throw new ProviderError('PROVIDER_ERROR', 'LLM 未返回译文');
+  return { text };
 }
 
-async function openaiTranslateBatch(reqs: TranslateRequest[], cfg: ProviderCfg, signal?: AbortSignal): Promise<TranslateResponse[]> {
+async function openaiTranslateBatch(reqs: TranslateRequest[], cfg: ProviderCfg, signal?: AbortSignal): Promise<(TranslateResponse | undefined)[]> {
   // 批量场景 reqs 共享同一 from/to（service 层保证）
   const input = reqs.map((r, i) => `${i + 1}|${r.text.replace(/\n/g, '\\n')}`).join('\n');
   const content = await chat(
@@ -133,9 +137,10 @@ async function openaiTranslateBatch(reqs: TranslateRequest[], cfg: ProviderCfg, 
     ],
     signal,
   );
-  const parsed = parseNumbered(content, reqs.length);
-  if (!parsed) throw new ProviderError('PROVIDER_ERROR', `LLM 批量输出格式不匹配: ${content.slice(0, 120)}`);
-  return parsed.map((text) => ({ text: text.replace(/\\n/g, '\n') }));
+  return parseNumberedLines(content, reqs.length).map((line) => {
+    const text = line?.replace(/\\n/g, '\n');
+    return text?.trim() ? { text } : undefined;
+  });
 }
 
 export const openaiProvider: TranslateProvider = {
