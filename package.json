@@ -2,7 +2,7 @@
   "name": "glossa",
   "description": "划词翻译 / 全文双语翻译 / 翻译工作台",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "scripts": {
     "dev": "wxt",
