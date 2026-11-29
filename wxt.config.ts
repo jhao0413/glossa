@@ -18,7 +18,7 @@ export default defineConfig({
   },
   manifest: ({ browser, manifestVersion }) => ({
     name: 'Glossa',
-    description: '划词翻译 / 全文双语翻译 / 翻译工作台，支持有道发音',
+    description: '支持网页划词翻译、双语对照阅读，也能翻译视频字幕和 Markdown 文档。',
     default_locale: undefined,
     [manifestVersion === 2 ? 'browser_action' : 'action']: {
       default_icon: { 16: 'icon/16.png', 32: 'icon/32.png' },
